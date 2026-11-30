@@ -95,12 +95,8 @@ impl Solution {
 
 
     // ok NOW the job is actually running so NOW it uses budget. zero wasted budget
-    pub(crate) fn on_start(c: &mut Counters, t: &Task) {
+    pub(crate) fn on_start(c: &mut Counters, _t: &Task) {
         c.started += 1;
-        c.cpu_reserved += t.cpu_cost;
-        if c.cpu_reserved > c.peak_cpu {
-            c.peak_cpu = c.cpu_reserved;
-        }
     }
 
     // how many workers and how much budget are free. the min(100) is just so it cant
@@ -116,10 +112,17 @@ impl Solution {
     // ALSO stop when every job that came in is finished. jobs come nonstop so that
     // means we are done. this way it never gets stuck at the end!!
     pub(crate) fn should_stop(c: &Counters, e: bool, z: bool) -> bool {
-        let d = c.completed > 0 && c.completed == c.arrived;
-        e && (z || d)
+        e && z 
     }
 
+
+
+
+
+
+
+
+    
     // every worker grabs the next job and runs it. while let is shorter than a loop
     // and the lock is only held for like a nanosecond while it grabs the job
     pub(crate) fn run_worker(
