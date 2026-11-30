@@ -71,13 +71,28 @@ impl Policy for Solution {
 impl Solution {
     // job got sent to a worker so it takes a worker. budget is NOT counted here on purpose!!
     // the job is just sitting in the channel so why would it use budget. see on_start
-    pub(crate) fn on_dispatch(c: &mut Counters, _t: &Task) {
+    pub(crate) fn on_dispatch(c: &mut Counters, t: &Task) {
         c.workers_reserved += 1;
         c.dispatched += 1;
         if c.workers_reserved > c.peak_workers {
             c.peak_workers = c.workers_reserved;
         }
+        c.cpu_reserved += t.cpu_cost;
+        if c.cpu_reserved > c.peak_cpu {
+                c.peak_cpu = c.cpu_reserved;
+        }
+
     }
+
+
+
+
+
+
+
+
+
+
 
     // ok NOW the job is actually running so NOW it uses budget. zero wasted budget
     pub(crate) fn on_start(c: &mut Counters, t: &Task) {
