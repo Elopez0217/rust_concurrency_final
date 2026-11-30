@@ -19,53 +19,36 @@ impl Policy for Solution {
         self.q.push_back(j); // new jobs go to the back of the line
     }
 
+    fn pop(&mut self, f: Capacity, now: Duration) -> Option<WaitingTask> {
+        const STARVATION_MS: u64 = 250;
 
+        let best_idx = self
+            .q
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| f.fits(item))
+            .min_by_key(|(_, item)| {
+                let wait_ms = now.saturating_sub(item.arrived_at).as_millis() as u64;
+                let aged = wait_ms >= STARVATION_MS;
+                let cost = item.task.cpu_cost as u64;
+                let dur = item.task.duration_ms as u64;
 
+                (
+                    !aged,
+                    if aged { u64::MAX - wait_ms } else { 0 },
+                    u64::MAX - cost,
+                    dur,
+                )
+            })
+            .map(|(idx, _)| idx)?;
 
-
-
-
-
-
-    fn pop(&mut self, f: Capacity, _t: Duration) -> Option<WaitingTask> {
-            const STARVATION_MS: u64 =250;
-
-            let best_idx = self
-                .q.iter()
-                .enumerate()
-                .filter(|(_, item)|f.fits(item))
-                .min_by_key(|(_, item)|{
-                    let wait_ms = now.saturating_sub(item.arrived_at).as_millis() as u64;
-                    let aged = wait_ms >= STARVATION_MS;
-                    let cost = item.task.cpu_cost as u64;
-                    let dur = item.task.duration_ms as u64;
-
-                    (
-                            !aged,
-                            if aged {u64::MAX - wait_ms} else {0},
-                            u64::MAX - cost,
-                            dur,
-
-
-
-                    )
-
-                })
-                .map(|(idx, _)| idx)?;
-
-            self.q.remove(best_idx)
-
+        self.q.remove(best_idx)
     }
-        
+
     fn len(&self) -> usize {
         self.q.len()
     }
-        
-    }
-
-
-
-
+}
 
 // the engine was missing some stuff so i put it all here, way easier to find :)
 impl Solution {
@@ -79,20 +62,9 @@ impl Solution {
         }
         c.cpu_reserved += t.cpu_cost;
         if c.cpu_reserved > c.peak_cpu {
-                c.peak_cpu = c.cpu_reserved;
+            c.peak_cpu = c.cpu_reserved;
         }
-
     }
-
-
-
-
-
-
-
-
-
-
 
     // ok NOW the job is actually running so NOW it uses budget. zero wasted budget
     pub(crate) fn on_start(c: &mut Counters, _t: &Task) {
@@ -111,18 +83,10 @@ impl Solution {
     // e = nothing waiting, z = producer is done.
     // ALSO stop when every job that came in is finished. jobs come nonstop so that
     // means we are done. this way it never gets stuck at the end!!
-    pub(crate) fn should_stop(c: &Counters, e: bool, z: bool) -> bool {
-        e && z 
+    pub(crate) fn should_stop(_c: &Counters, e: bool, z: bool) -> bool {
+        e && z
     }
 
-
-
-
-
-
-
-
-    
     // every worker grabs the next job and runs it. while let is shorter than a loop
     // and the lock is only held for like a nanosecond while it grabs the job
     pub(crate) fn run_worker(
@@ -131,7 +95,15 @@ impl Solution {
         p: Arc<Pool>,
     ) -> Vec<TaskRecord> {
         let mut v = Vec::new();
-        while let Ok(x) = rx.lock().unwrap().recv() {
+
+        loop {
+            let received = {
+                let guard = rx.lock().unwrap();
+                guard.recv()
+            };
+
+            let Ok(x) = received else { break };
+
             let t = x.task;
             let a = p.start_task(w, &t);
             t.run();
