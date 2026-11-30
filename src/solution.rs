@@ -19,20 +19,53 @@ impl Policy for Solution {
         self.q.push_back(j); // new jobs go to the back of the line
     }
 
-    fn pop(&mut self, f: Capacity, _t: Duration) -> Option<WaitingTask> {
-        if self.q.is_empty() {
-            return None;
-        }
-        if f.fits(&self.q[0]) {
-            return self.q.pop_front();
-        }
-        None // front job doesnt fit so everybody waits. NO CUTTING
-    }
 
+
+
+
+
+
+
+
+    fn pop(&mut self, f: Capacity, _t: Duration) -> Option<WaitingTask> {
+            const STARVATION_MS: u64 =250;
+
+            let best_idx = self
+                .q.iter()
+                .enumerate()
+                .filter(|(_, item)|f.fits(item))
+                .min_by_key(|(_, item)|{
+                    let wait_ms = now.saturating_sub(item.arrived_at).as_millis() as u64;
+                    let aged = wait_ms >= STARVATION_MS;
+                    let cost = item.task.cpu_cost as u64;
+                    let dur = item.task.duration_ms as u64;
+
+                    (
+                            !aged,
+                            if aged {u64::MAX - wait_ms} else {0},
+                            u64::MAX - cost,
+                            dur,
+
+
+
+                    )
+
+                })
+                .map(|(idx, _)| idx)?;
+
+            self.q.remove(best_idx)
+
+    }
+        
     fn len(&self) -> usize {
         self.q.len()
     }
-}
+        
+    }
+
+
+
+
 
 // the engine was missing some stuff so i put it all here, way easier to find :)
 impl Solution {
