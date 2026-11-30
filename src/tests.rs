@@ -269,6 +269,48 @@ fn burst() {
 }
 
 #[test]
+fn burst_respects_budget_and_worker_limits_under_mized_load(){
+    let mut queue = VecDeque::new();
+    for id in 1..=50{
+        let (kind, cpu_cost) = if id % 3 == 0 {
+            (TaskKind::Cpu, 35)
+        } else {
+            (TaskKind::Io,10)
+        };
+        queue.push_back(Task {
+            id,
+            kind,
+            duration_ms: 15,
+            cpu_cost,
+        });
+    }
+    let result = run_tasks(queue, Duration::ZERO);
+    assert_eq!(result.counters.completed, 50);
+    assert!(result.countesr.peak_cpu <= CPU_Budget);
+    assert!(result.counters.peak_workers <= NUM_WORKERS);
+    assert_eq!(result.counters.workers_reserved, 0);
+    assert_eq!(result.counters.cpu_reserved, 0);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#[test]
 #[ignore = "runs the full client workload twice"]
 fn compare_solution_with_baseline() {
     let workload = workload::generate_workload();
