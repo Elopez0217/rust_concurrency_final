@@ -286,20 +286,41 @@ fn burst_respects_budget_and_worker_limits_under_mized_load(){
     }
     let result = run_tasks(queue, Duration::ZERO);
     assert_eq!(result.counters.completed, 50);
-    assert!(result.countesr.peak_cpu <= CPU_Budget);
+    assert!(result.counters.peak_cpu <= CPU_BUDGET);
     assert!(result.counters.peak_workers <= NUM_WORKERS);
     assert_eq!(result.counters.workers_reserved, 0);
     assert_eq!(result.counters.cpu_reserved, 0);
 }
 
 
+#[test]
+fn workers_execute_in_parallel_without_holding_receiver_lock() {
+    let mut queue = VecDeque::new();
+    for id in 1..+NUM_WORKERS as u32 {
+        queue.push_back(Task {
+            id,
+            kind: TaskKind::Io,
+            duration_ms: 50 ,
+            cpu_cost: 10,
+        }):
+    }
+
+    let result = run_task(queue, Duration::ZERO);
+    assert_eq!(result.counters.completed, NUM_WORKERS);
+    assert_eq!(result.counters.peak_workers, NUM_WORKERS0):
+
+    assert!(
+        result.makespan() < Duration::from_millis(250),
+        "expected parrllel completion, got{:?}",
+        result.makespan()
+    );
+}
 
 
-
-
-
-
-
+#[test]
+fn survives_multiple_quiet_gasps_before_arrivals-close(){
+    
+}
 
 
 
