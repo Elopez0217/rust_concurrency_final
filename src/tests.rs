@@ -318,12 +318,68 @@ fn workers_execute_in_parallel_without_holding_receiver_lock() {
 
 
 #[test]
-fn survives_multiple_quiet_gasps_before_arrivals-close(){
-    
+fn survives_multiple_quiet_gaps_before_arrivals_close(){
+    let reusult = run_tasks(tasks(5, 10),Duration::from_millis(60));
+    assert_eq!(result.counters.completed, 5);
+    assert_eq!(result.counters.arrived, 5 );
+    assert_eq!(result.counters.cpu_reserved, 0);
+
 }
 
 
+#[test]
+fn backfills_io_behind_cpu_and_beats_fifo_makespan(){
+    let mut queue = VecDeque::new(); 
+    let mut arrival_times = Vec::new();
 
+    for id in 1..=4 {
+        queue.push_back(task {
+            id,
+            kind: TaskKind::Cpu,
+            duration_ms: 80,
+            cpu_cost: 35,
+
+        });
+            arrival_times.push(if id <= 2{
+                Duration::ZERO
+            } else {
+                Duration::from_millis(1)
+
+            });
+    }
+    for id in 5..=13 {
+        queue.push_back(Task {
+            id,
+            kind: TaskKind::Io,
+            duration_ms: 50,
+            cpu_cost: 10,
+
+        });
+        arrival_times.push(Duration::from_millis(2));
+    }
+
+    let workload = Workload {
+        tasks: queue, 
+        arrival_times,
+    };
+    let fifo = engine::run_workload(workload.clone(), Baseline::default()).unwrap();
+    let tuned = engine::run_workload(workload,Solution::default()).unwrap();
+
+
+    assert_eq!(tuned.counters.completed, 13);
+    assert!(tuned.counters.peak_cpu <= CPU_BUDGET);
+    assert!(tuned.counters.peak_workers <= NUM_WORKERS);
+    assert!(
+
+        tuned.makespan() < fifo.makespan(),
+        "expected tuned makespan ({:?}) < fifo ({:?})",
+        tuned.makespan(),
+        fifo.makespan()
+    );
+
+    assert!(tuned.average_wait_ms() < fifo.average_wait_ms());
+
+}
 
 
 
