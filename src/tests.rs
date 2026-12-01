@@ -269,13 +269,13 @@ fn burst() {
 }
 
 #[test]
-fn burst_respects_budget_and_worker_limits_under_mized_load(){
+fn burst_respects_budget_and_worker_limits_under_mized_load() {
     let mut queue = VecDeque::new();
-    for id in 1..=50{
+    for id in 1..=50 {
         let (kind, cpu_cost) = if id % 3 == 0 {
             (TaskKind::Cpu, 35)
         } else {
-            (TaskKind::Io,10)
+            (TaskKind::Io, 10)
         };
         queue.push_back(Task {
             id,
@@ -292,22 +292,21 @@ fn burst_respects_budget_and_worker_limits_under_mized_load(){
     assert_eq!(result.counters.cpu_reserved, 0);
 }
 
-
 #[test]
 fn workers_execute_in_parallel_without_holding_receiver_lock() {
     let mut queue = VecDeque::new();
-    for id in 1..+NUM_WORKERS as u32 {
+    for id in 1..=NUM_WORKERS as u32 {
         queue.push_back(Task {
             id,
             kind: TaskKind::Io,
-            duration_ms: 50 ,
+            duration_ms: 50,
             cpu_cost: 10,
-        }):
+        });
     }
 
-    let result = run_task(queue, Duration::ZERO);
+    let result = run_tasks(queue, Duration::ZERO);
     assert_eq!(result.counters.completed, NUM_WORKERS);
-    assert_eq!(result.counters.peak_workers, NUM_WORKERS0):
+    assert_eq!(result.counters.peak_workers, NUM_WORKERS);
 
     assert!(
         result.makespan() < Duration::from_millis(250),
@@ -316,36 +315,31 @@ fn workers_execute_in_parallel_without_holding_receiver_lock() {
     );
 }
 
-
 #[test]
-fn survives_multiple_quiet_gaps_before_arrivals_close(){
-    let reusult = run_tasks(tasks(5, 10),Duration::from_millis(60));
+fn survives_multiple_quiet_gaps_before_arrivals_close() {
+    let result = run_tasks(tasks(5, 10), Duration::from_millis(60));
     assert_eq!(result.counters.completed, 5);
-    assert_eq!(result.counters.arrived, 5 );
+    assert_eq!(result.counters.arrived, 5);
     assert_eq!(result.counters.cpu_reserved, 0);
-
 }
 
-
 #[test]
-fn backfills_io_behind_cpu_and_beats_fifo_makespan(){
-    let mut queue = VecDeque::new(); 
+fn backfills_io_behind_cpu_and_beats_fifo_makespan() {
+    let mut queue = VecDeque::new();
     let mut arrival_times = Vec::new();
 
     for id in 1..=4 {
-        queue.push_back(task {
+        queue.push_back(Task {
             id,
             kind: TaskKind::Cpu,
             duration_ms: 80,
             cpu_cost: 35,
-
         });
-            arrival_times.push(if id <= 2{
-                Duration::ZERO
-            } else {
-                Duration::from_millis(1)
-
-            });
+        arrival_times.push(if id <= 2 {
+            Duration::ZERO
+        } else {
+            Duration::from_millis(1)
+        });
     }
     for id in 5..=13 {
         queue.push_back(Task {
@@ -353,24 +347,21 @@ fn backfills_io_behind_cpu_and_beats_fifo_makespan(){
             kind: TaskKind::Io,
             duration_ms: 50,
             cpu_cost: 10,
-
         });
         arrival_times.push(Duration::from_millis(2));
     }
 
     let workload = Workload {
-        tasks: queue, 
+        tasks: queue,
         arrival_times,
     };
     let fifo = engine::run_workload(workload.clone(), Baseline::default()).unwrap();
-    let tuned = engine::run_workload(workload,Solution::default()).unwrap();
-
+    let tuned = engine::run_workload(workload, Solution::default()).unwrap();
 
     assert_eq!(tuned.counters.completed, 13);
     assert!(tuned.counters.peak_cpu <= CPU_BUDGET);
     assert!(tuned.counters.peak_workers <= NUM_WORKERS);
     assert!(
-
         tuned.makespan() < fifo.makespan(),
         "expected tuned makespan ({:?}) < fifo ({:?})",
         tuned.makespan(),
@@ -378,14 +369,31 @@ fn backfills_io_behind_cpu_and_beats_fifo_makespan(){
     );
 
     assert!(tuned.average_wait_ms() < fifo.average_wait_ms());
-
 }
 
+#[test]
+fn high_cost_tasks_complete_clearnly_under_heavy_io_load() {
+    let mut queue = VecDeque::new();
+    for id in 1..=26 {
+        let (kind, cpu_cost, duration_ms) = if id == 13 || id == 26 {
+            (TaskKind::Cpu, 35, 30)
+        } else {
+            (TaskKind::Io, 10, 20)
+        };
+        queue.push_back(Task {
+            id,
+            kind,
+            duration_ms,
+            cpu_cost,
+        });
+    }
 
-
-
-
-
+    let result = run_tasks(queue, Duration::from_millis(1));
+    assert_eq!(result.counters.completed, 26);
+    assert!(result.counters.peak_cpu <= CPU_BUDGET);
+    assert_eq!(result.counters.workers_reserved, 0);
+    assert_eq!(result.counters.cpu_reserved, 0);
+}
 
 #[test]
 #[ignore = "runs the full client workload twice"]

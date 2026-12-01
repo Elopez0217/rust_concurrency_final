@@ -19,8 +19,22 @@ impl Policy for Solution {
         self.q.push_back(j); // new jobs go to the back of the line
     }
 
-    fn pop(&mut self, f: Capacity, now: Duration) -> Option<WaitingTask> {
-        const STARVATION_MS: u64 = 250;
+    fn pop(&mut self, f: Capacity, _now: Duration) -> Option<WaitingTask> {
+        let mut num_cpu = 0usize;
+        let mut num_io = 0usize;
+        for item in &self.q {
+            if item.task.cpu_cost >= 35 {
+                num_cpu += 1;
+            } else {
+                num_io += 1;
+            }
+        }
+
+        let prefer_cpu = if num_cpu * 6 >= num_io {
+            f.budget >= 35
+        } else {
+            f.budget >= 70
+        };
 
         let best_idx = self
             .q
@@ -28,25 +42,22 @@ impl Policy for Solution {
             .enumerate()
             .filter(|(_, item)| f.fits(item))
             .min_by_key(|(_, item)| {
-                let wait_ms = now.saturating_sub(item.arrived_at).as_millis() as u64;
-                let aged = wait_ms >= STARVATION_MS;
-                let cost = item.task.cpu_cost as u64;
+                let is_cpu = item.task.cpu_cost >= 35;
+                let deprioritize = if prefer_cpu { !is_cpu } else { is_cpu };
                 let dur = item.task.duration_ms as u64;
-
-                (
-                    !aged,
-                    if aged { u64::MAX - wait_ms } else { 0 },
-                    u64::MAX - cost,
-                    dur,
-                )
+                (deprioritize, u64::MAX - dur, item.arrived_at)
             })
             .map(|(idx, _)| idx)?;
 
         self.q.remove(best_idx)
     }
 
+
+
+    
+
     fn len(&self) -> usize {
-        self.q.len()
+       self.q.len()
     }
 }
 
