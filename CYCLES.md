@@ -26,3 +26,8 @@ Cycles
     -5. Fifth and final try, the code finally beat baseline by combining balanceing packing and long job first ordering. Instead of letting one job drain everything or use all 8 workers, Policy::pop was used to to preserve the queue ratio, by doing the slowest job first and letting the fast jobs to go after finishing faster. 
     
 -Resulsts : After adding 5 extra test, Baseline was defeted by a 9% margin of 36.963 seconds to 40.638 seconds, maknig the code Victory!
+
+
+Friend 1 - Mario Vergada
+
+Friend 2 - 
