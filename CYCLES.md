@@ -28,6 +28,12 @@ Cycles
 -Resulsts : After adding 5 extra test, Baseline was defeted by a 9% margin of 36.963 seconds to 40.638 seconds, maknig the code Victory!
 
 
-Friend 1 - Mario Vergada
+Friend 1 - Mario Vergada - 
 
-Friend 2 - 
+For src/solutions we both fixed the same three thigns of the egine bugs, were our engien therads stay in the safe zone within the 100 CPU usuage. The only difference I could see thats diffrent is the Policy::pop, where in Mario's code he uses the biggest job first where it fits in the 35 CPU first, which uses half of the consumption of the run. Then it uses the 10 Io low consumption jobs at the end where all the 8 workers cap out at 80 CPU usage, and the last 20 of the CPU budget gets wasted. In my code, my Policy::pop my CPU and Io jobs are based on queue ratio, so it uses 2 35 CPU usage compsumption and 3 10 Io to do a complete 100 percent usuage of every CPU ususage, and once in a while use a one CPU usage and 6 Io 10 usage to use 95% of the CPU usage to finish. 
+
+For src/tests the onlly difference I see is that Mario added 3 extra tests for src/tests.rs and I added 5. The concurrency of the Mario checks only two of its workers that overlap in comparison to mine where all 8 workers actually run at the same time. 
+
+
+
+Friend 2 - Dayanne Ramos - 
