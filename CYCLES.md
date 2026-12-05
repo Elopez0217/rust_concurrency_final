@@ -30,10 +30,14 @@ Cycles
 
 Friend 1 - Mario Vergada - 
 
-For src/solutions we both fixed the same three thigns of the egine bugs, were our engien therads stay in the safe zone within the 100 CPU usuage. The only difference I could see thats diffrent is the Policy::pop, where in Mario's code he uses the biggest job first where it fits in the 35 CPU first, which uses half of the consumption of the run. Then it uses the 10 Io low consumption jobs at the end where all the 8 workers cap out at 80 CPU usage, and the last 20 of the CPU budget gets wasted. In my code, my Policy::pop my CPU and Io jobs are based on queue ratio, so it uses 2 35 CPU usage compsumption and 3 10 Io to do a complete 100 percent usuage of every CPU ususage, and once in a while use a one CPU usage and 6 Io 10 usage to use 95% of the CPU usage to finish. 
+For src/solution we both fixed the same three thigns of the egine bugs, were our engien therads stay in the safe zone within the 100 CPU usuage. The only difference I could see thats diffrent is the Policy::pop, where in Mario's code he uses the biggest job first where it fits in the 35 CPU first, which uses half of the consumption of the run. Then it uses the 10 Io low consumption jobs at the end where all the 8 workers cap out at 80 CPU usage, and the last 20 of the CPU budget gets wasted. In my code, my Policy::pop my CPU and Io jobs are based on queue ratio, so it uses 2 35 CPU usage compsumption and 3 10 Io to do a complete 100 percent usuage of every CPU ususage, and once in a while use a one CPU usage and 6 Io 10 usage to use 95% of the CPU usage to finish. 
 
 For src/tests the onlly difference I see is that Mario added 3 extra tests for src/tests.rs and I added 5. The concurrency of the Mario checks only two of its workers that overlap in comparison to mine where all 8 workers actually run at the same time. 
 
 
 
 Friend 2 - Dayanne Ramos - 
+
+For src/solution just like friend 1 we all fixed the same three engine bugs from solutions,on_dispatch, should_stop, and rx inside run_worker but friend 2 what she did was splitting the CPU usuage and Io into two seperate queues, where the jobs form Io could backfill behind the job of CPU. Also the differnt key from friend was is in Policy::pop always checks the CPU before Io when the CPU has a free budget of 35, which uses the most at the beggining that burns half of the CPU usage and leaves Io at the tail to be used next. Dayanne sticked to FIFO instead of using queue, where the long jobs at the end which end up strugglin to keep up. As for my policy::pop I stick to the ratio queue that I explained in friend 1 with Mario. 
+
+For src/test Dayanna only added 2 test in comparison to me I added 5. The parallel test of Dayanna src/test only runs 4 workers at once, where mine runs 8 jobs with 8 workers at the same time. While my src/test uses a mix of 35 CPU and 10 Io burst while Dayanna's staggers at 60-CPU usuage. 
